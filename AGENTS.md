@@ -6,7 +6,7 @@
   test faster or move it to the slow suite.
 - **Slow suite:** tests that are slow or need more than the code (a running server, node) are
   `#[ignore = "<why>"]` (Rust) and run only when the ci workflow is started by hand ("Run
-  workflow"), or locally with `cd rust && cargo test -- --include-ignored`. A slow suite may also
-  start automatically for a good reason named in its trigger (the files it guards changed).
+  workflow"), or locally with `cd rust && cargo test -- --include-ignored`. A slow suite never
+  starts on its own (no push or path triggers): only by hand.
 - The Rust client in `rust/` is used by Solvane, pinned by commit: a change to its API needs the
   matching change there.
