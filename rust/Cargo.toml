@@ -1,0 +1,13 @@
+[package]
+name = "gamehub"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+description = "Rust client for gamehub, the host-authoritative game-state relay"
+publish = false
+
+[dependencies]
+rustls = { version = "0.23.48", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tungstenite = { version = "0.30.0", features = ["rustls-tls-webpki-roots"] }

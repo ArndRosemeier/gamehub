@@ -30,6 +30,24 @@ hub.sendBinary(new Uint8Array([…]));                    // raw bytes; receiver
 Model: **host-authoritative relay**. The server reads only the envelope, never your state — fast and
 game-agnostic, but it trusts the host. Server-side authority can be added per game later.
 
+## Use it from Rust
+
+`rust/` is the same client for native games (crate `gamehub`; Solvane uses it): the socket runs on
+its own thread, `poll()` once a frame never blocks, and `MemoryRelay` is this server's room rules in
+memory, for tests and verify runs with a host and guests in one process.
+
+```toml
+gamehub = { git = "https://github.com/ArndRosemeier/gamehub", rev = "<commit>" }
+```
+```rust
+let mut hub = gamehub::Client::connect(&gamehub::Config::new("tank").key("ghk_tank_…").name("Arnd"));
+hub.create(gamehub::RoomSpec::new("Duel").max_players(2));
+for event in hub.poll() { /* Event::State, Delta, Msg, Binary, PlayerJoined, Host, Closed ... */ }
+```
+Key-mode apps only (Cloudflare Access needs a browser). Tests: `cd rust && cargo test`; with
+`-- --include-ignored` the same scenario also runs against this server started from the repo
+(needs `npm install`). `cargo run --example probe -- <app> <key> lobby` checks a server and a key.
+
 ## Access, per app
 
 | mode | how a game connects |
