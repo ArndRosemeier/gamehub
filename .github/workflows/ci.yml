@@ -1,0 +1,45 @@
+name: ci
+
+# The Rust client's tests on every push and pull request. CI test budget: they finish within
+# 2 minutes of running (building them does not count); see AGENTS.md. The #[ignore]d tests
+# (against a real local gamehub, needs node) are the slow suite: only when started by hand.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - run: cargo test --locked --no-run
+      - name: Tests (2 minute budget)
+        timeout-minutes: 2
+        run: cargo test --locked
+
+  slow:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - name: Ignored tests (a real local gamehub)
+        working-directory: rust
+        run: cargo test --locked -- --ignored
