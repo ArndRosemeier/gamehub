@@ -18,6 +18,18 @@ pub trait Transport {
     fn poll(&mut self, wait: Option<Duration>) -> Vec<Event>;
 }
 
+/// A boxed transport is a transport: a game picks the real socket or the in-memory relay at
+/// run time ([`Client::boxed`]).
+impl<T: Transport + ?Sized> Transport for Box<T> {
+    fn send(&mut self, command: Command) {
+        (**self).send(command)
+    }
+
+    fn poll(&mut self, wait: Option<Duration>) -> Vec<Event> {
+        (**self).poll(wait)
+    }
+}
+
 /// A connection to a gamehub, with what it knows so far: our id, the room, its host and
 /// players, the lobby. Call [`Client::poll`] once a frame; it never blocks.
 pub struct Client<T: Transport = Socket> {
@@ -41,6 +53,25 @@ impl Client<Socket> {
 }
 
 impl<T: Transport> Client<T> {
+    /// The same client over a boxed transport, so one type serves a real socket and the
+    /// in-memory relay alike (a game that tests itself over [`crate::MemoryRelay`]).
+    pub fn boxed(self) -> Client<Box<dyn Transport>>
+    where
+        T: 'static,
+    {
+        Client {
+            transport: Box::new(self.transport),
+            next_req: self.next_req,
+            you: self.you,
+            name: self.name,
+            host: self.host,
+            room: self.room,
+            players: self.players,
+            lobby: self.lobby,
+            closed: self.closed,
+        }
+    }
+
     /// A client over any transport.
     pub fn over(transport: T) -> Self {
         Client {
