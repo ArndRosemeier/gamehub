@@ -217,6 +217,13 @@ fn scenario_in_memory() {
 }
 
 #[test]
+fn scenario_over_boxed_transports() {
+    // A game that picks the socket or the relay at run time holds boxed clients.
+    let relay = MemoryRelay::new();
+    scenario(&|name| relay.connect(Some(name)).boxed());
+}
+
+#[test]
 fn memory_asks_for_a_snapshot_when_history_grows() {
     let relay = MemoryRelay::with_history_limit(10, 1 << 20);
     let mut a = relay.connect(Some("Host"));
