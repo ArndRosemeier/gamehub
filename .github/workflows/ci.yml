@@ -1,12 +1,10 @@
 name: ci
 
-# The Rust client's tests on every push and pull request. CI test budget: they finish within
-# 2 minutes of running (building them does not count); see AGENTS.md. The #[ignore]d tests
-# (against a real local gamehub, needs node) are the slow suite: only when started by hand.
+# By hand only ("Run workflow"): the Rust client's tests, and the #[ignore]d ones (against a real
+# local gamehub, needs node). Since 2026-12-17 (Arnd: GitHub is congested at times, and we run the
+# tests anyway) nothing runs here on push or pull request: before every merge, run
+# `cd rust && cargo test --locked` where the work is done (AGENTS.md).
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 jobs:
