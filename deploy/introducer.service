@@ -1,0 +1,20 @@
+# GameHub introducer - tells two players each other's address (UDP hole punching). No game traffic.
+# Unlike gamehub itself this must be reachable from the internet on UDP 8491: the Cloudflare
+# tunnel carries no UDP. Open the port in the router (forward UDP 8491 to this machine) and in
+# the firewall (e.g. `sudo ufw allow 8491/udp`), then:
+#   cp deploy/introducer.service ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now introducer
+[Unit]
+Description=GameHub introducer (UDP hole punching for direct game connections)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/administrator/projects/GameHub
+Environment=INTRODUCER_PORT=8491
+ExecStart=/usr/bin/node --experimental-strip-types /home/administrator/projects/GameHub/src/introducer.ts
+Restart=on-failure
+RestartSec=3
+MemoryMax=128M
+
+[Install]
+WantedBy=default.target
