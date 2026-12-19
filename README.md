@@ -30,6 +30,15 @@ hub.sendBinary(new Uint8Array([…]));                    // raw bytes; receiver
 Model: **host-authoritative relay**. The server reads only the envelope, never your state — fast and
 game-agnostic, but it trusts the host. Server-side authority can be added per game later.
 
+## Introducer (direct connections)
+
+`src/introducer.ts` is a second, tiny service for games whose players connect **directly** to
+one another (Solvane's game server): on UDP 8491 it tells a joining player the host's address and
+the host the player's, so both games can open their home routers towards each other. No game
+traffic and no game code: one small packet in, at most two out. It must be reachable from the
+internet on UDP (the Cloudflare tunnel carries no UDP); setup in `deploy/introducer.service`.
+`npm run test:introducer` checks it on the loopback.
+
 ## Use it from Rust
 
 `rust/` is the same client for native games (crate `gamehub`; Solvane uses it): the socket runs on
