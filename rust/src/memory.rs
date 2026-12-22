@@ -19,6 +19,8 @@ const ROOM_ALPHABET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const NAME_MAX: usize = 32;
 const ROOM_NAME_MAX: usize = 64;
 const MAX_PLAYERS_PER_ROOM: u32 = 16;
+const MAX_DELTAS: usize = 1000;
+const MAX_DELTA_BYTES: usize = 4 << 20;
 
 /// A shared in-memory relay. Clone it to hand it around; every clone is the same relay.
 #[derive(Clone)]
@@ -72,7 +74,7 @@ impl Default for MemoryRelay {
 impl MemoryRelay {
     /// A relay with the server's history limits (1000 deltas or 4 MiB, then a new snapshot).
     pub fn new() -> Self {
-        Self::with_history_limit(1000, 4 << 20)
+        Self::with_history_limit(MAX_DELTAS, MAX_DELTA_BYTES)
     }
 
     /// A relay that asks the host for a snapshot sooner (half of either limit), to test that path.
@@ -527,6 +529,28 @@ impl Relay {
                     },
                 );
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// This relay repeats the server's limits; a change to one without the other fails here.
+    #[test]
+    fn the_limits_are_the_servers() {
+        let server = include_str!("../../src/server.ts");
+        let alphabet = std::str::from_utf8(ROOM_ALPHABET).unwrap();
+        for line in [
+            format!("const ROOM_ALPHABET = \"{alphabet}\";"),
+            format!("nameMax: {NAME_MAX},"),
+            format!("roomNameMax: {ROOM_NAME_MAX},"),
+            format!("maxPlayersPerRoom ?? {MAX_PLAYERS_PER_ROOM};"),
+            format!("maxDeltas: {MAX_DELTAS},"),
+            format!("maxDeltaBytes: {} << 20,", MAX_DELTA_BYTES >> 20),
+        ] {
+            assert!(server.contains(&line), "src/server.ts has no `{line}`");
         }
     }
 }
