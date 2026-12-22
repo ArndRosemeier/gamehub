@@ -83,7 +83,11 @@ function keyMatches(presented: string, hashes: string[]): boolean {
 function cookie(req: IncomingMessage, name: string): string | undefined {
   for (const part of (req.headers.cookie ?? "").split(";")) {
     const i = part.indexOf("=");
-    if (i > 0 && part.slice(0, i).trim() === name) return decodeURIComponent(part.slice(i + 1).trim());
+    if (i > 0 && part.slice(0, i).trim() === name) {
+      const value = part.slice(i + 1).trim();
+      // A badly escaped cookie is no login, not a server error.
+      try { return decodeURIComponent(value); } catch { return undefined; }
+    }
   }
   return undefined;
 }
@@ -224,6 +228,13 @@ function allow(p: Player): boolean {
   p.tokens -= 1;
   return true;
 }
+/** A request over the limit gets its answer too, or its caller would wait for good. */
+function refuseRequest(p: Player, raw: Buffer) {
+  if (raw.length > 4096) return;
+  let req: unknown;
+  try { req = JSON.parse(raw.toString("utf8"))?.req; } catch { return; }
+  if (typeof req === "number") send(p, { t: "error", code: "rate_limited", req });
+}
 function onText(p: Player, raw: string) {
   let m: any;
   try { m = JSON.parse(raw); } catch { return send(p, { t: "error", code: "bad_json" }); }
@@ -331,7 +342,10 @@ function onConnection(ws: WebSocket, appId: string, who: string) {
   send(p, { t: "welcome", you: p.id, name: p.name, app: appId });
   ws.on("pong", () => { p.alive = true; });
   ws.on("message", (data: RawData, isBinary: boolean) => {
-    if (!allow(p)) return;
+    if (!allow(p)) {
+      if (!isBinary) refuseRequest(p, toBuffer(data));
+      return;
+    }
     if (isBinary) onBinary(p, toBuffer(data)); else onText(p, toBuffer(data).toString("utf8"));
   });
   ws.on("close", () => { players.delete(p); appState(appId).lobby.delete(p); leaveRoom(p); });
