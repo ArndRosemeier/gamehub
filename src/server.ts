@@ -230,7 +230,6 @@ function onText(p: Player, raw: string) {
   if (!m || typeof m.t !== "string") return send(p, { t: "error", code: "bad_message" });
   const req = m.req;
   const r = p.room;
-  const app = getApp(p.appId);
   switch (m.t) {
     case "hello":
       if (typeof m.name === "string" && m.name.trim()) p.name = m.name.trim().slice(0, LIMITS.nameMax);
@@ -242,6 +241,8 @@ function onText(p: Player, raw: string) {
       return send(p, { t: "rooms", req, rooms: listRooms(p.appId) });
     }
     case "create": {
+      // (Asked here only: getApp looks at the apps file on disk.)
+      const app = getApp(p.appId);
       const st = appState(p.appId);
       if (st.rooms.size >= (app?.maxRooms ?? 100)) return send(p, { t: "error", req, code: "too_many_rooms" });
       const o = m.room && typeof m.room === "object" ? m.room : {};
