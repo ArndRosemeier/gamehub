@@ -33,14 +33,24 @@ export function connect(options = {}) {
   };
   const ws = new WebSocket(wsBase + appPath + "/ws" + query);
   ws.binaryType = "arraybuffer";
-  const raw = (msg) => { if (ws.readyState === 1) ws.send(JSON.stringify(msg)); };
+  // What is asked for before the socket is open goes out once it is.
+  const early = [];
+  const raw = (msg) => {
+    const text = JSON.stringify(msg);
+    if (ws.readyState === 1) ws.send(text);
+    else if (ws.readyState === 0) early.push(text);
+  };
   const request = (msg) => new Promise((resolve, reject) => {
+    if (ws.readyState > 1) return reject(new Error("gamehub: connection closed"));
     const req = ++reqSeq;
     pending.set(req, { resolve, reject });
     raw({ ...msg, req });
   });
 
-  ws.onopen = () => { if (name) raw({ t: "hello", name }); };
+  ws.onopen = () => {
+    if (name) raw({ t: "hello", name });
+    for (const text of early.splice(0)) ws.send(text);
+  };
   ws.onerror = (e) => emit("error", { code: "socket_error", event: e });
   ws.onclose = (e) => {
     if (!readyDone) { readyDone = true; rejectReady(new Error("gamehub: could not connect (" + e.code + ")")); }

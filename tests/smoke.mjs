@@ -27,6 +27,17 @@ try {
   const room = await A.create({ name: "Smoke duel", maxPlayers: 3, meta: { mode: "duel", map: "dunes" } });
   ok(/^[A-Z2-9]{6}$/.test(room.id) && A.isHost, "host creates room " + room.id + " and is host");
 
+  // 2b. asked before the socket is open: sent once it is; asked after it closed: refused
+  const early = connect({ url, app, appKey, name: "Early" });
+  const earlyRoom = await Promise.race([early.create({ name: "Early", public: false }), sleep(3000)]);
+  ok(earlyRoom?.name === "Early", "a request made before the socket opens is answered");
+  const flood = Array.from({ length: 200 }, () => early.join("NOROOM").catch((e) => e.code));
+  const codes = await Promise.race([Promise.all(flood), sleep(3000)]);
+  ok(codes?.includes("rate_limited"), "every request over the rate limit is answered");
+  early.close();
+  await next(early, "close");
+  ok(await Promise.race([early.leave().then(() => false, () => true), sleep(1000)]), "a request after closing is refused");
+
   // 3. discovery: HTTP list + live lobby
   const L = await join("Lurker");
   const listed = await L.listRooms();
