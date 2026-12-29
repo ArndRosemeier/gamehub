@@ -2,7 +2,7 @@ name: ci
 
 # By hand only ("Run workflow"): the Rust client's tests, and the #[ignore]d ones (against a real
 # local gamehub, needs node). Since 2026-12-17 (Arnd: GitHub is congested at times, and we run the
-# tests anyway) nothing runs here on push or pull request: before every merge, run
+# tests anyway) nothing runs here on push or pull request: after every merge, run
 # `cd rust && cargo test --locked` where the work is done (AGENTS.md).
 on:
   workflow_dispatch:

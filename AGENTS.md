@@ -1,8 +1,10 @@
 # Working in gamehub (for coding agents)
 
 - **Tests run where the work is done, not on GitHub** (Arnd, 2026-12-17: GitHub is congested
-  at times, and we run the tests anyway). Before every merge to main run
-  `cd rust && cargo test --locked` on the branch with main merged in; merge only on green. The
+  at times, and we run the tests anyway).
+- **Merge first, check afterwards** (Arnd, 2026-12-29). Merge once `cd rust && cargo check --locked
+  --all-targets` passes with main merged in, then run `cargo test --locked` there on the newest
+  main. When it fails, whoever sees it fixes it or takes the change back, with another merge. The
   ci workflow runs the same, but only by hand.
 - **Test budget: 2 minutes.** The fast tests finish within 2 minutes of running; compiling
   doesn't count. Never raise the budget to fit a test: make the
